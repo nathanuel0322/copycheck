@@ -231,7 +231,10 @@ async function main() {
     const paths = args.map((a) => path.relative(root, path.resolve(a)));
 
     const changed = staged ? changedLines(root, ["--cached"]) : since ? changedLines(root, [since]) : null;
-    const files = trackedFiles(root, changed ? Object.keys(changed).filter((f) => !paths.length || paths.some((p) => f.startsWith(p))) : paths);
+    const changedFiles = changed && Object.keys(changed).filter((f) => !paths.length || paths.some((p) => f.startsWith(p)));
+    // An empty list means "everything" to trackedFiles, so a diff with no changed files stops here.
+    if (changedFiles && !changedFiles.length) return;
+    const files = trackedFiles(root, changedFiles || paths);
     const rel = (f) => path.relative(process.cwd(), path.join(root, f)) || f;
 
     if (list) {
