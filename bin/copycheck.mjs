@@ -95,7 +95,7 @@ const inRange = (lines, from, to) => {
 function spelling(root, files, changed) {
     const files_ = files.filter((f) => SPELL_EXTENSIONS.test(f));
     if (!files_.length) return [];
-    const repoConfigs = git(["ls-files", "--", "*cspell.json", "*cspell.config.json", "*.cspell.json"], root)
+    const repoConfigs = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "*cspell.json", "*cspell.config.json", "*.cspell.json"], root)
         .split("\n")
         .filter((f) => f && !SKIP_PATH.test(f))
         .map((f) => path.join(root, f));
