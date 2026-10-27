@@ -1,0 +1,25 @@
+{
+    "version": "0.2",
+    "language": "en",
+    "allowCompoundWords": true,
+    "ignoreRegExpList": [
+        "#[0-9a-fA-F]{3,8}\\b",
+        "\\b[A-Za-z0-9_-]{24,}\\b",
+        "\\[[^\\]\\s]*\\]",
+        "&[a-z]+;"
+    ],
+    "words": [
+        "gorhom",
+        "homelab",
+        "Nathanuel",
+        "Pressable",
+        "Pressables",
+        "pycache",
+        "supabase",
+        "Swipeable",
+        "venv",
+        "virtualenvs",
+        "waitlist",
+        "zwnj"
+    ]
+}

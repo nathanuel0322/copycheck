@@ -1,0 +1,14 @@
+{
+    "name": "copycheck",
+    "version": "0.1.0",
+    "description": "Spelling (cspell) and grammar (local LanguageTool) checks for the text in a repo",
+    "type": "module",
+    "private": true,
+    "bin": {
+        "copycheck": "bin/copycheck.mjs"
+    },
+    "dependencies": {
+        "cspell": "^10.4.0",
+        "typescript": "^5.5.4"
+    }
+}
