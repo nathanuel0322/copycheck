@@ -25,8 +25,9 @@ const HELP = `copycheck: spelling and grammar for the text in this repo
   --list                      print the text the grammar check would send, without checking it
   --warn                      exit 0 even when there are issues
 
-Grammar needs a LanguageTool server at $LANGUAGETOOL_URL (default http://localhost:8010). If none is running,
-copycheck starts the "${CONTAINER}" Docker container (docker run -d --name ${CONTAINER} -p 8010:8010 ${IMAGE}).`;
+Grammar needs a LanguageTool server at $LANGUAGETOOL_URL (default http://localhost:8010). On this Mac a
+LaunchAgent keeps one up (brew languagetool, ~/Library/LaunchAgents/org.languagetool.server.plist). If none
+is running and Docker is, copycheck starts the "${CONTAINER}" container (docker run -d --name ${CONTAINER} -p 8010:8010 ${IMAGE}).`;
 
 // Spelling rules are cspell's job; the rest misfire on UI labels and text pulled out of markup.
 const DISABLED_RULES = [
@@ -128,7 +129,8 @@ async function serverUp() {
     }
 }
 
-// Starts the Docker container if the server is down. With wait=false (the commit hook) it doesn't wait for it.
+// Starts the Docker container if the server is down. With wait=false (the commit hook) it doesn't wait for it,
+// and returns "starting" when it kicked off a start. Returns true when the server answers, false otherwise.
 async function ensureServer(wait) {
     if (await serverUp()) return true;
     if (process.env.LANGUAGETOOL_URL) return false;
@@ -137,7 +139,7 @@ async function ensureServer(wait) {
     const exists = docker(["ps", "-a", "--filter", `name=^${CONTAINER}$`, "--format", "{{.Names}}"]).stdout.trim();
     if (!wait) {
         spawn("docker", exists ? ["start", CONTAINER] : ["run", "-d", "--name", CONTAINER, "-p", "8010:8010", IMAGE], { detached: true, stdio: "ignore" }).unref();
-        return false;
+        return "starting";
     }
     console.error(exists ? "Starting LanguageTool…" : `Starting LanguageTool (first run downloads the ${IMAGE} image)…`);
     const r = exists ? docker(["start", CONTAINER]) : docker(["run", "-d", "--name", CONTAINER, "-p", "8010:8010", IMAGE]);
@@ -251,13 +253,14 @@ async function main() {
     }
     if (!onlySpelling) {
         const todo = pieces(root, files, changed);
+        let up;
         if (!todo.length) {
             // nothing to send
-        } else if (!(await ensureServer(!staged))) {
+        } else if ((up = await ensureServer(!staged)) !== true) {
             console.error(
-                staged
+                up === "starting"
                     ? "copycheck: LanguageTool isn't running, so grammar was skipped (starting it for next time)."
-                    : `copycheck: no LanguageTool server at ${server}, so grammar was skipped. Start Docker, or run:\n  docker run -d --name ${CONTAINER} -p 8010:8010 ${IMAGE}`,
+                    : `copycheck: no LanguageTool server at ${server}, so grammar was skipped. Start it (see copycheck --help), or run:\n  docker run -d --name ${CONTAINER} -p 8010:8010 ${IMAGE}`,
             );
         } else {
             const issues = (await grammar(todo)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);

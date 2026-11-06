@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>JAVA_TOOL_OPTIONS</key>
+		<string>-Xmx512m</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>org.languagetool.server</string>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/opt/languagetool/bin/languagetool-server</string>
+		<string>--port</string>
+		<string>8010</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/nathanueldixon/Library/Logs/languagetool.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/nathanueldixon/Library/Logs/languagetool.log</string>
+</dict>
+</plist>

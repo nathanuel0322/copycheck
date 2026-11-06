@@ -2,7 +2,7 @@
 
 Spelling and grammar for the human-readable text in any repo in `~/SideWork`: page copy, JSX text, labels, error
 messages, emails, HTML and Markdown. Spelling uses [cspell](https://cspell.org); grammar and commas use a
-[LanguageTool](https://languagetool.org) server running in Docker on this machine, so text never leaves it and there
+[LanguageTool](https://languagetool.org) server running on this machine, so text never leaves it and there
 are no rate limits. Grew out of the checks in `pgowp` (see its `SPELLCHECK.md`).
 
 ## Setup (done once per machine)
@@ -12,8 +12,19 @@ cd ~/SideWork/copycheck && npm install
 ln -sf ~/SideWork/copycheck/bin/copycheck.mjs ~/.local/bin/copycheck
 ```
 
-LanguageTool starts by itself the first time grammar is checked (`docker run -d --name languagetool -p 8010:8010
-erikvl87/languagetool`, about 750 MB). Docker Desktop has to be running. Stop it with `docker stop languagetool`.
+LanguageTool runs natively and a LaunchAgent keeps it up (about 700 MB of RAM with the 512 MB heap cap):
+
+```bash
+brew install languagetool
+cp ~/SideWork/copycheck/org.languagetool.server.plist ~/Library/LaunchAgents/   # port 8010, KeepAlive, -Xmx512m
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.languagetool.server.plist
+```
+
+Log: `~/Library/Logs/languagetool.log`. Stop it with `launchctl bootout gui/$(id -u)/org.languagetool.server`.
+
+Without it, copycheck falls back to Docker: if Docker Desktop is running, it starts the `languagetool` container
+(`docker run -d --name languagetool -p 8010:8010 erikvl87/languagetool`). The commit hook doesn't wait for that, and
+Docker Desktop doesn't run at login here, so until 2026-11-06 the hook skipped grammar every time.
 
 ## Use
 
@@ -37,8 +48,8 @@ Output is `file:line  message → suggestion  [rule]`. It exits 1 when there are
   Spell Checker" extension reads the same file.
 - `copycheck hook` adds a pre-commit hook that prints suggestions for the staged lines but never blocks the commit.
   `copycheck hook --block` makes it block (skip once with `git commit --no-verify`). It works alongside husky. The
-  hook does nothing on machines without copycheck, and if LanguageTool isn't up it checks spelling only and starts
-  it for next time.
+  hook does nothing on machines without copycheck, and if LanguageTool isn't up it checks spelling only (and starts
+  the Docker container for next time, if Docker is running).
 
 ## What it skips
 
