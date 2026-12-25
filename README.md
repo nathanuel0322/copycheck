@@ -88,6 +88,23 @@ exit 0.
   `copycheck hook --block` makes it block, and `git commit --no-verify` skips it once. It works alongside husky. On
   machines without copycheck, the hook does nothing.
 
+### Use it from the Claude app
+
+`copycheck mcp` runs a local MCP server with one tool, `check_text`, which checks a draft that isn't in a file. It
+uses LanguageTool for both spelling and grammar, so the word lists don't apply. Add it to
+`claude_desktop_config.json`, with full paths because the app doesn't read your shell's `PATH`, then restart the app:
+
+```json
+{
+  "mcpServers": {
+    "copycheck": {
+      "command": "/full/path/to/node",
+      "args": ["/full/path/to/copycheck/bin/copycheck.mjs", "mcp"]
+    }
+  }
+}
+```
+
 ## How it works
 
 1. It lists the files git tracks, minus generated and vendored ones. With `--staged` or `--since`, it reads
@@ -110,6 +127,7 @@ exit 0.
 
 - English (en-US) only.
 - Grammar output is suggestions, not errors. Comma rules in particular flag optional commas.
+- LanguageTool misses many subject-verb agreement errors and comma splices, so a clean result isn't proof.
 - If LanguageTool isn't running, the pre-commit hook checks spelling only.
 - `{expressions}` show up as `Z` in grammar output.
 - Tested on macOS. It should run anywhere Node and git do, but Linux and Windows haven't been tried.

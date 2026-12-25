@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { extract, GRAMMAR_EXTENSIONS } from "../lib/extract.mjs";
+import { serve } from "../lib/mcp.mjs";
 
 const toolDir = path.resolve(path.dirname(fs.realpathSync(fileURLToPath(import.meta.url))), "..");
 const server = (process.env.LANGUAGETOOL_URL ?? "http://localhost:8010").replace(/\/$/, "");
@@ -20,6 +21,7 @@ const HELP = `copycheck: spelling and grammar for the text in this repo
   copycheck --since <ref>     only lines changed since a branch or commit, e.g. --since origin/main
   copycheck init              add a cspell.json word list at the repo root
   copycheck hook [--block]    add a pre-commit hook (warns only, unless --block)
+  copycheck mcp               run as a local MCP server, so the Claude app can check drafts
 
   --spelling | --grammar      run just one of the two checks
   --list                      print the text the grammar check would send, without checking it
@@ -151,11 +153,11 @@ async function ensureServer(wait) {
     return false;
 }
 
-async function check(text) {
+async function check(text, disabledRules = DISABLED_RULES) {
     const res = await fetch(`${server}/v2/check`, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ text, language: "en-US", disabledRules: DISABLED_RULES.join(",") }),
+        body: new URLSearchParams({ text, language: "en-US", disabledRules: disabledRules.join(",") }),
     });
     if (!res.ok) throw new Error(`LanguageTool returned ${res.status}: ${await res.text()}`);
     return (await res.json()).matches;
@@ -220,6 +222,14 @@ async function main() {
         return i >= 0 ? args.splice(i, 2)[1] : undefined;
     };
     if (flag("--help") || flag("-h")) return console.log(HELP);
+    if (args[0] === "mcp") {
+        const { version } = JSON.parse(fs.readFileSync(path.join(toolDir, "package.json"), "utf8"));
+        // A draft is plain prose, so every rule stays on, LanguageTool's spelling included.
+        return serve(version, async (text) => {
+            if ((await ensureServer(true)) !== true) throw new Error(`no LanguageTool server at ${server}. Start it and try again.`);
+            return check(text, []);
+        });
+    }
     const root = repoRoot();
     if (args[0] === "init") return init(root);
     if (args[0] === "hook") return installHook(root, args.includes("--block"));
